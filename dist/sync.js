@@ -1,7 +1,8 @@
 import {uid,validateLedger} from './core.js';
 import {equal,canonical,initializeCloud,queueChanges,reconcile,resolveConflict,backupLedger,stampBusinessRevision} from './sync-model.js';
-import {FirebaseRest} from './firebase-rest.js';
-import {LEDGER_UID} from './firebase-config.js';
+import {SupabaseRest} from './supabase-rest.js';
+import {SUPABASE} from './supabase-config.js';
+const LEDGER_ID=SUPABASE.ledgerId;
 export {queueChanges,backupLedger,stampBusinessRevision};
 export const LEDGER_LOCK='daftar-personal-ledger-v1';
 export async function withLedgerLock(task) {
@@ -9,7 +10,7 @@ export async function withLedgerLock(task) {
   return navigator.locks.request(LEDGER_LOCK,task);
 }
 export class LedgerSync {
-  constructor({read,write,lock=withLedgerLock,remote=new FirebaseRest(),changed=()=>{},online=()=>globalThis.navigator?.onLine!==false}={}) {
+  constructor({read,write,lock=withLedgerLock,remote=new SupabaseRest(),changed=()=>{},online=()=>globalThis.navigator?.onLine!==false}={}) {
     Object.assign(this,{read,write,lock,remote,changed,online});this.busy=null;this.message='';this.status='local';
   }
   state(status,message='') {this.status=status;this.message=message;this.changed();}
@@ -36,7 +37,7 @@ export class LedgerSync {
         // Metadata never changes currency after creation. A competing creator
         // causes a precondition failure before any customer is uploaded.
         if(!snapshot.meta)await this.remote.createMeta(local.currency);
-        const next=initializeCloud({...local,currency:snapshot.meta?.currency||local.currency},LEDGER_UID);
+        const next=initializeCloud({...local,currency:snapshot.meta?.currency||local.currency},LEDGER_ID);
         for(const c of local.customers)next.cloud.pending[c.id]=uid();
         this.write(reconcile(next,snapshot.documents));this.changed();
       });
@@ -97,7 +98,7 @@ export class LedgerSync {
             return reconcile(old,[...all,acknowledged]);
           });
         } catch(e) {
-          if([409,412].includes(e.status)||e.code==='FAILED_PRECONDITION'||e.code==='ABORTED'){retry=true;break;}
+          if([409,412].includes(e.status)||['FAILED_PRECONDITION','ABORTED','DAFTAR_STALE_VERSION'].includes(e.code)){retry=true;break;}
           throw e;
         }
       }
