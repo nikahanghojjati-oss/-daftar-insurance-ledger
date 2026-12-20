@@ -6,9 +6,9 @@ This is the standalone GitHub Pages source. The application is fully static; `di
 
 GitHub Pages is live: https://nikahanghojjati-oss.github.io/-daftar-insurance-ledger/.
 
-Current data status: local-first ledger with optional private Firebase REST synchronization. Owner-approved UID-scoped rules were published. A phone screenshot shows one recorded successful online check; persistent access and two-physical-device production acceptance remain unverified. See [the current work plan](docs/WORK_PLAN.md) and the latest validation notes.
+Current data status: local-first ledger with private Supabase Auth/PostgREST synchronization. The live Supabase project is configured for the `daftar-main-ledger` ledger in **rial**, and two approved Auth users are members. The existing static app uses Supabase as its cloud backend; Firebase code remains only for rollback/reference. Synthetic CI and SQL authorization checks pass. Actual sign-in on both physical devices, real backup/restore and network access from Iran still require owner acceptance. See [the Supabase setup guide](docs/SUPABASE_SETUP.fa.md) and [validation notes](VALIDATION.md).
 
-Shared-access update: two specifically approved Email/Password accounts can use the original Daftar. Credentials identify the person; they do not create another ledger. Existing sessions and ledger/receipt IDs are retained. Firebase rule publication is a separate manual step; see the latest validation entry for activation status. Keep downloaded backups separately because sync does not provide historical backup recovery.
+Shared access: two specifically approved Supabase Email/Password accounts share the same ledger. Credentials identify the person; they do not create another ledger. The first connection on each device requires sign-in and explicit backup/merge confirmation. Keep downloaded backups separately because sync does not provide historical backup recovery.
 
 
 Publicly accessible, buildless application with a device-local ledger and optional private cloud connection. No AI, analytics, CDN, or external font dependencies.
@@ -34,7 +34,7 @@ Publicly accessible, buildless application with a device-local ledger and option
 
 ## Deliberate prototype limits
 
-Unconnected records remain specific to this browser and device. Connected ledgers reconcile at startup, return/focus, reconnect, local save and manual sync; they do not continuously stream updates. No notifications, SMS or accounting integration. Local records and exported JSON are not encrypted. Protect device access and backup files. Clearing browser data removes the local ledger. The owner explicitly authorized public access on 2026-11-01 so the app opens without ChatGPT login. Public access exposes the application and fictional demo only; customer records remain device-local unless the owner explicitly connects the private Firebase ledger. Profile discovery is a separate ChatGPT setting.
+Unconnected records remain specific to this browser and device. Connected ledgers reconcile at startup, return/focus, reconnect, local save and manual sync; they do not continuously stream updates. No notifications, SMS or accounting integration. Local records and exported JSON are not encrypted. Protect device access and backup files. Clearing browser data removes the local ledger. The owner explicitly authorized public access on 2026-11-01 so the app opens without ChatGPT login. Public access exposes the application and fictional demo only; customer records remain device-local unless the owner explicitly connects the private Supabase ledger. Profile discovery is a separate ChatGPT setting.
 
 Ledger schema 2 reads original schema-1 ledgers and backups without changing amounts. New schema-2 backups retain cancellation history. Unfinished forms are local-only and are not included in confirmed-ledger backups.
 

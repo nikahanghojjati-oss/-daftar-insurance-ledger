@@ -2,8 +2,8 @@ import {APPEARANCES,readAppearance,applyAppearance,saveAppearance} from './appea
 import {prepareOffline} from './offline.js';
 import {verifyClock} from './clock.js';
 import {LedgerSync,withLedgerLock,queueChanges,backupLedger,stampBusinessRevision} from './sync.js';
-import {explainLoginFailure} from './firebase-rest.js';
-import {inspectFirebaseConnection} from './connectivity.js';
+import {explainLoginFailure} from './supabase-rest.js';
+
 import {CURRENCIES,MONTHS,digits,fa,normalize,money,amount,uid,today,addDays,addMonths,jparts,firstInsuranceDue,dateInput,dateLabel,parseDate,makePolicy,reviseSchedule,recordPayment,similarPayments,voidPayment,restorePayment,policySummary,customerSummary,ledgerSummary,dueItems,validateLedger,emptyLedger,demoLedger} from './core.js';
 
 let appearance='daybook';try{appearance=readAppearance(localStorage);}catch{}applyAppearance(appearance);
@@ -297,6 +297,7 @@ function updateDuplicateWarning(form){
   }catch{slot.innerHTML='';}
 }
 function cloudMessage(){
+  if(data.cloud?.owner!==sync.remote.config.ledgerId)return 'اتصال قدیمی Firebase شناسایی شد؛ برای انتقال امن، وارد Supabase شوید و پیش‌نمایش انتقال را تأیید کنید.';
   if(!navigator.onLine)return 'روی دستگاه ذخیره شد؛ در انتظار اینترنت';
   if(sync.status==='syncing')return 'روی دستگاه ذخیره شد؛ در حال بررسی آنلاین…';
   if(Object.keys(data.cloud?.conflicts||{}).length)return 'دو نسخه متفاوت پیدا شد؛ بررسی لازم است';
@@ -308,14 +309,16 @@ function cloudMessage(){
 function cloudStrip(){return mode==='own'&&data.cloud&&view!=='backup'?`<div class="save-strip" role="status"><span>${esc(cloudMessage())}</span><button data-action="cloud-settings">بررسی همگام‌سازی</button></div>`:'';}
 function cloudPanel(){
   if(mode==='demo')return '';
-  const conflicts=Object.entries(data.cloud?.conflicts||{});
-  return `<section class="panel settings-card cloud-card"><h2>اتصال آنلاین دفتر</h2>${data.cloud?'<p class="cloud-local">'+icon('check')+'حساب‌ها روی این دستگاه ذخیره شده‌اند.</p>':''}<p class="cloud-status" role="status" aria-live="polite">${data.cloud?esc(cloudMessage()):'راه‌اندازی فقط یک بار روی هر دستگاه انجام می‌شود. دفتر نمونه هرگز ارسال نمی‌شود.'}</p><div class="cloud-actions">${data.cloud?button('همگام‌سازی اکنون','cloud-sync','secondary','clock',sync.status==='syncing'?'disabled':''):button(sync.remote.session()?'بررسی اتصال دفتر':'ورود اولیه دستگاه','cloud-connect','secondary','shield')}${sync.status==='error'?button('تمدید ورود دستگاه','cloud-login','secondary','shield'):''}</div><details class="cloud-help"><summary>همگام‌سازی چگونه انجام می‌شود؟</summary><p>زمان بالا، آخرین بررسی موفق است. برای دریافت تغییرات دستگاه دیگر، همگام‌سازی را بزنید یا به برنامه برگردید. بررسی هنگام بازگشت به صفحه، اتصال دوباره اینترنت و ذخیره تغییر نیز انجام می‌شود. فایل پشتیبان را جداگانه نگه دارید.</p></details>${conflicts.map(([id,c])=>`<div class="alert"><p>اختلاف در پرونده ${esc(c.local?.name||c.remote?.name||'مشتری')}؛ هیچ‌کدام از دو نسخه حذف نشده است.</p>${button('مقایسه دو نسخه','cloud-conflict','secondary','file',`data-id="${esc(id)}"`)}</div>`).join('')}</section>`;
+  const conflicts=Object.entries(data.cloud?.conflicts||{}),legacyCloud=!!data.cloud&&data.cloud.owner!==sync.remote.config.ledgerId;
+  return `<section class="panel settings-card cloud-card"><h2>اتصال آنلاین دفتر</h2>${data.cloud?'<p class="cloud-local">'+icon('check')+'حساب‌ها روی این دستگاه ذخیره شده‌اند.</p>':''}<p class="cloud-status" role="status" aria-live="polite">${data.cloud?esc(cloudMessage()):'راه‌اندازی فقط یک بار روی هر دستگاه انجام می‌شود. دفتر نمونه هرگز ارسال نمی‌شود.'}</p><div class="cloud-actions">${legacyCloud?button('انتقال اتصال به Supabase','cloud-connect','secondary','shield'):data.cloud?button('همگام‌سازی اکنون','cloud-sync','secondary','clock',sync.status==='syncing'?'disabled':''):button(sync.remote.session()?'بررسی اتصال دفتر':'ورود اولیه دستگاه','cloud-connect','secondary','shield')}${sync.status==='error'&&!legacyCloud?button('تمدید ورود دستگاه','cloud-login','secondary','shield'):''}</div><details class="cloud-help"><summary>همگام‌سازی چگونه انجام می‌شود؟</summary><p>زمان بالا، آخرین بررسی موفق است. برای دریافت تغییرات دستگاه دیگر، همگام‌سازی را بزنید یا به برنامه برگردید. بررسی هنگام بازگشت به صفحه، اتصال دوباره اینترنت و ذخیره تغییر نیز انجام می‌شود. فایل پشتیبان را جداگانه نگه دارید.</p></details>${conflicts.map(([id,c])=>`<div class="alert"><p>اختلاف در پرونده ${esc(c.local?.name||c.remote?.name||'مشتری')}؛ هیچ‌کدام از دو نسخه حذف نشده است.</p>${button('مقایسه دو نسخه','cloud-conflict','secondary','file',`data-id="${esc(id)}"`)}</div>`).join('')}</section>`;
 }
-function cloudLogin(){openDialog(`${modalTitle('ورود اولیه دستگاه','ایمیل و رمز حساب اختصاصی دفتر را وارد کنید. پس از ورود، دستگاه دسترسی را نگه می‌دارد؛ رمز ذخیره نمی‌شود.')}<form id="cloud-login-form"><label>ایمیل<input name="email" type="email" autocomplete="username" dir="ltr" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" dir="ltr" required></label><p>ورود به معنی تأیید نگه داشتن دسترسی همین دستگاه است. از دستگاه شخصی استفاده کنید.</p><div class="form-error" id="form-error" role="alert"></div><div id="firebase-connection-test" hidden><button class="btn secondary" data-action="cloud-diagnose" type="button">بررسی اتصال Firebase بدون رمز</button><p id="firebase-test-result" role="status" aria-live="polite"></p></div><div class="form-actions"><button type="submit" class="btn primary">ورود و نگه داشتن دسترسی دستگاه</button></div></form>`);}
+function cloudLogin(){openDialog(`${modalTitle('ورود اولیه دستگاه','ایمیل و رمز حساب اختصاصی دفتر را وارد کنید. پس از ورود، دستگاه دسترسی را نگه می‌دارد؛ رمز ذخیره نمی‌شود.')}<form id="cloud-login-form"><label>ایمیل<input name="email" type="email" autocomplete="username" dir="ltr" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" dir="ltr" required></label><p>ورود به معنی تأیید نگه داشتن دسترسی همین دستگاه است. از دستگاه شخصی استفاده کنید.</p><div class="form-error" id="form-error" role="alert"></div><div class="form-actions"><button type="submit" class="btn primary">ورود و نگه داشتن دسترسی دستگاه</button></div></form>`);}
 async function cloudPreview(){
   if(!sync.remote.session()){cloudLogin();return;}
   const preview=await sync.preview();
-  openDialog(`${modalTitle('پیش از اتصال دفتر','دو نسخه بررسی و ترکیب می‌شوند؛ نسخه آنلاین روی دفتر غیرخالی نوشته نمی‌شود.')}<p>این دستگاه: ${money(preview.local.customers.length)} مشتری · ${CURRENCIES[preview.local.currency]}</p><p>آنلاین: ${money(preview.documents.length)} مشتری · ${preview.meta?CURRENCIES[preview.meta.currency]:'دفتر هنوز ایجاد نشده'}</p><p>ابتدا پشتیبان این دستگاه را دریافت کنید. مشتریان با شناسه متفاوت هر دو نگه داشته می‌شوند؛ نام یکسان با شناسه متفاوت ممکن است دو پرونده جدا باشد. اختلاف در یک پرونده نیاز به بررسی شما دارد.</p>${button('دریافت پشتیبان پیش از اتصال','cloud-backup','secondary','backup')}<label class="confirm-check"><input type="checkbox" id="cloud-join-confirm">پشتیبان را نگه داشتم؛ اتصال و ارسال این دفتر به پروژه Firebase خودم را تأیید می‌کنم.</label><div class="form-error" id="form-error" role="alert"></div><div class="form-actions">${button('اتصال و همگام‌سازی','cloud-join','primary','check')}</div>`);
+  if(!preview.meta)throw new Error('راه‌اندازی پایگاه داده هنوز کامل نشده است؛ ابتدا فایل راهنمای Supabase را اجرا کنید.');
+  const migrationNote=preview.legacyBackend?'<p>این دستگاه قبلاً به Firebase متصل بوده است. اطلاعات مشتریان و سوابق اختلاف روی دستگاه حفظ می‌شوند و فقط اطلاعات اتصال قدیمی با اتصال Supabase جایگزین می‌شود.</p>':'';
+  openDialog(`${modalTitle('پیش از اتصال دفتر','دو نسخه بررسی و ترکیب می‌شوند؛ نسخه آنلاین روی دفتر غیرخالی نوشته نمی‌شود.')}<p>این دستگاه: ${money(preview.local.customers.length)} مشتری · ${CURRENCIES[preview.local.currency]}</p><p>آنلاین: ${money(preview.documents.length)} مشتری · ${preview.meta?CURRENCIES[preview.meta.currency]:'دفتر هنوز ایجاد نشده'}</p>${migrationNote}<p>ابتدا پشتیبان این دستگاه را دریافت کنید. مشتریان با شناسه متفاوت هر دو نگه داشته می‌شوند؛ نام یکسان با شناسه متفاوت ممکن است دو پرونده جدا باشد. اختلاف در یک پرونده نیاز به بررسی شما دارد.</p>${button('دریافت پشتیبان پیش از اتصال','cloud-backup','secondary','backup')}<label class="confirm-check"><input type="checkbox" id="cloud-join-confirm">پشتیبان را نگه داشتم؛ اتصال و ارسال این دفتر به پایگاه داده امن Supabase را تأیید می‌کنم.</label><div class="form-error" id="form-error" role="alert"></div><div class="form-actions">${button('اتصال و همگام‌سازی','cloud-join','primary','check')}</div>`);
   cloudJoinPreview=preview;
 }
 let cloudJoinPreview=null;
@@ -335,15 +338,7 @@ document.addEventListener('click',async event=>{
     if(action==='cloud-settings'){closeDialog();go('backup');}
     if(action==='cloud-sync')await sync.run();
     if(action==='cloud-login')cloudLogin();
-    if(action==='cloud-diagnose'){
-      const result=$('#firebase-test-result');
-      if(result){
-        result.textContent='آزمایش بدون اطلاعات حساب آغاز شد…';
-        const findings=await inspectFirebaseConnection({onProgress:message=>{result.textContent=message;}});
-        result.textContent=findings.summary+' کد آزمایش: '+findings.code;
-      }
-    }
-    if(action==='cloud-connect')await cloudPreview();
+        if(action==='cloud-connect')await cloudPreview();
     if(action==='cloud-backup')download(JSON.stringify(backupLedger(data),null,2),`daftar-before-sync-${today()}.json`);
     if(action==='cloud-join'){
       if(!$('#cloud-join-confirm')?.checked)throw Error('تأیید اتصال و دریافت پشتیبان لازم است.');
@@ -365,18 +360,15 @@ document.addEventListener('submit',async event=>{
   try {await sync.signIn(email.trim(),password);}
   catch(error){
     formError(Error(explainLoginFailure(error)));
-    if(['NETWORK_UNAVAILABLE','REQUEST_TIMEOUT','BAD_RESPONSE'].includes(error?.code)){
-      const check=form.querySelector('#firebase-connection-test');
-      if(check)check.hidden=false;
-    }
+    
     return;
   }
   finally {form.elements.password.value='';submitButton.disabled=false;}
-  // A successful sign-in is not a failed password when a subsequent Firestore
+  // A successful sign-in is not a failed password when a subsequent Supabase
   // read or first-device join has a separate problem.
   closeDialog();
-  try {if(readOwn()?.cloud)await sync.run();else await cloudPreview();}
-  catch(error){toast('ورود با موفقیت انجام شد، ولی دریافت دفتر آنلاین کامل نشد. اینترنت و تنظیمات Firebase را بررسی کنید؛ اطلاعات محلی تغییر نکرده است.',true);}
+  try {if(readOwn()?.cloud?.owner===sync.remote.config.ledgerId)await sync.run();else await cloudPreview();}
+  catch(error){toast('ورود با موفقیت انجام شد، ولی دریافت دفتر آنلاین کامل نشد. اینترنت و تنظیمات Supabase را بررسی کنید؛ اطلاعات محلی تغییر نکرده است.',true);}
 });
 
 function saveStrip(){

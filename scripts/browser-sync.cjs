@@ -20,55 +20,89 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base='http://127.0.0.1:'+server.address().port+'/';
  const core=await import(root+'/dist/core.js');
- const model=await import(root+'/dist/sync-model.js');
- const {LEDGER_UID,LEDGER_AUTH_UIDS}=await import(root+'/dist/firebase-config.js');
+ const {SUPABASE}=await import(root+'/dist/supabase-config.js');
+ const LEDGER_ID=SUPABASE.ledgerId;
+ const OWNER='11111111-1111-4111-8111-111111111111';
+ const FATHER='22222222-2222-4222-8222-222222222222';
  const customer={id:'browser-customer',name:'مشتری آزمایشی',phone:'',notes:'',policies:[core.makePolicy({title:'بیمه آزمایشی',number:'TEST',total:'1000000',down:'0',paymentDate:'1405/01/01',firstDate:'1405/02/15',count:'3',frequency:'monthly'})]};
- const initial=model.initializeCloud({...core.emptyLedger('toman'),customers:[customer],revision:'initial-business',updatedAt:'2026-11-07T10:00:00Z'},LEDGER_UID);
- let remote=structuredClone(customer),version=1,puts=0,refreshes=0,signins=0;
- const versionTime=()=>`2026-11-07T12:00:${String(version).padStart(2,'0')}Z`;
- const document=()=>({name:`projects/mock/databases/(default)/documents/ledgers/${LEDGER_UID}/customers/${customer.id}`,fields:{payload:{stringValue:JSON.stringify(remote)},operation:{stringValue:'browser-test'}},updateTime:versionTime()});
+ const initialA={...core.emptyLedger('rial'),customers:[customer],revision:'initial-business',updatedAt:'2026-11-07T10:00:00Z'};
+ const initialB=core.emptyLedger('rial');
+ const rows=new Map();let version=0,puts=0,refreshes=0,signins=0;
+ const versionTime=()=>new Date(Date.UTC(2026,10,7,12,0,version++)).toISOString();
+ const rowFor=(id)=>{const r=rows.get(id);return r?{customer_id:id,payload:r.payload,operation:r.operation,updated_at:r.updated_at}:null;};
+ const bearer=req=>(req.headers().authorization||'').replace(/^Bearer\s+/i,'');
+ const userFromToken=token=>{
+  for(const id of [OWNER,FATHER])if(token==='mock-initial-'+id||token==='mock-refreshed-'+id||token==='mock-expired-'+id)return id;
+  return null;
+ };
  const browser=await chromium.launch({...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});
  const errors=[];
- const context=async(authUid,seedSession)=>{
+ const context=async(authUid,seedSession,initial)=>{
   const c=await browser.newContext({viewport:{width:360,height:660},acceptDownloads:true});
-  await c.route('https://identitytoolkit.googleapis.com/**',route=>{
-   signins++;
-   return route.fulfill({status:200,json:{localId:authUid,idToken:'mock-'+authUid,refreshToken:'mock-refresh',expiresIn:'0'}});
+  await c.route(SUPABASE.url+'/**',async route=>{
+   const req=route.request(),url=new URL(req.url()),path=url.pathname;
+   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,authorization,content-type,range,prefer','access-control-allow-methods':'GET,POST,OPTIONS'};
+   const reply=(status,json)=>route.fulfill({status,json,headers:cors});
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   if(path==='/auth/v1/token'){
+    const grant=url.searchParams.get('grant_type');
+    if(grant==='password'){
+     signins++;
+     return reply(200,{access_token:'mock-initial-'+authUid,refresh_token:'mock-refresh-'+authUid,expires_in:0,user:{id:authUid}});
+    }
+    refreshes++;
+    return reply(200,{access_token:'mock-refreshed-'+authUid,refresh_token:'mock-refresh-'+authUid,expires_in:3600,user:{id:authUid}});
+   }
+   const token=bearer(req),tokenUser=userFromToken(token);
+   assert.equal(tokenUser,authUid,'request must use this browser account token: '+req.method()+' '+url.pathname+' '+token);
+   if(path==='/rest/v1/ledger_members')return reply(200,[{user_id:authUid}]);
+   if(path==='/rest/v1/ledger_meta')return reply(200,[{ledger_id:LEDGER_ID,schema_version:2,currency:'rial',created_at:'2026-11-07T10:00:00Z'}]);
+   if(path==='/rest/v1/ledger_customers'){
+    const id=url.searchParams.get('customer_id')?.replace(/^eq\./,'');
+    const result=id?(rowFor(id)?[rowFor(id)]:[]):[...rows.keys()].sort().map(rowFor);
+    return reply(200,result);
+   }
+   if(path==='/rest/v1/rpc/daftar_save_customer'&&req.method()==='POST'){
+    const body=req.postDataJSON(),current=rows.get(body.p_customer_id);
+    if(body.p_expected_updated_at===null){
+     if(current)return reply(400,{code:'23505',message:'duplicate key'});
+    }else if(!current||current.updated_at!==body.p_expected_updated_at){
+     return reply(400,{code:'40001',message:'DAFTAR_STALE_VERSION'});
+    }
+    const saved={payload:body.p_payload,operation:body.p_operation,updated_at:versionTime()};
+    rows.set(body.p_customer_id,saved);puts++;
+    return reply(200,[rowFor(body.p_customer_id)]);
+   }
+   throw new Error('Unexpected Supabase request: '+req.method()+' '+url.href);
   });
-  await c.route('https://firestore.googleapis.com/**',async route=>{
-   const req=route.request(),url=new URL(req.url());let body;
-   assert.equal(req.headers().authorization,'Bearer mock-refreshed-'+authUid);
-   if(req.method()==='POST'){
-    const w=req.postDataJSON().writes[0];
-    assert.ok(w.update.name.includes('/ledgers/'+LEDGER_UID+'/customers/'));
-    if(w.currentDocument.updateTime!==versionTime())return route.fulfill({status:412,json:{error:{status:'FAILED_PRECONDITION'}}});
-    remote=JSON.parse(w.update.fields.payload.stringValue);version++;puts++;body={commitTime:versionTime()};
-   }else if(url.pathname.endsWith('/customers')){assert.ok(url.pathname.includes('/ledgers/'+LEDGER_UID+'/'));body={documents:[document()]};}
-   else if(url.pathname.endsWith('/'+customer.id))body=document();
-   else body={fields:{schemaVersion:{integerValue:'2'},currency:{stringValue:'toman'}},updateTime:'2026-11-07T10:00:00Z'};
-   await route.fulfill({status:200,json:body});
-  });
-  await c.route('https://securetoken.googleapis.com/**',route=>{refreshes++;return route.fulfill({status:200,json:{user_id:authUid,id_token:'mock-refreshed-'+authUid,refresh_token:'mock-refresh',expires_in:'3600'}});});
-  await c.addInitScript(({initial,owner,seedSession})=>{
+  await c.addInitScript(({initial,authUid,seedSession})=>{
    if(!localStorage.getItem('daftar.ledger.v1')){
     localStorage.setItem('daftar.ledger.v1',JSON.stringify(initial));localStorage.setItem('daftar.mode.v1','own');
-    if(seedSession)localStorage.setItem('daftar.firebase.session.v1',JSON.stringify({owner,idToken:'mock-expired',refreshToken:'mock-refresh',expiresAt:0}));
+    if(seedSession)localStorage.setItem('daftar.supabase.session.v1',JSON.stringify({userId:authUid,accessToken:'mock-expired-'+authUid,refreshToken:'mock-refresh-'+authUid,expiresAt:0}));
    }
-  },{initial,owner:LEDGER_UID,seedSession});
+  },{initial,authUid,seedSession});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base);
   if(!seedSession){
    await p.locator('.mobile-nav [data-view="backup"]').click();
-   await p.locator('[data-action="cloud-login"]').click();
+   await p.locator('[data-action="cloud-connect"]').click();
    await p.locator('#cloud-login-form [name="email"]').fill('dad@example.invalid');
    await p.locator('#cloud-login-form [name="password"]').fill('fictional-password');
    await p.locator('#cloud-login-form button[type="submit"]').click();
+  }else{
+   await p.locator('.mobile-nav [data-view="backup"]').click();
+   await p.locator('[data-action="cloud-connect"]').click();
   }
-  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1')).cloud.confirmedAt);
+  await p.locator('#cloud-join-confirm').waitFor();
+  const backup=p.waitForEvent('download');await p.locator('[data-action="cloud-backup"]').click();
+  await (await backup).saveAs(out+'/'+(authUid===OWNER?'owner':'father')+'-before-connect.json');
+  await p.locator('#cloud-join-confirm').check();
+  await p.locator('[data-action="cloud-join"]').click();
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1'))?.cloud?.confirmedAt);
   return {c,p};
  };
  const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1')));
- const nav=async(p,view)=>p.locator(`.mobile-nav [data-view="${view}"]`).click();
+ const nav=async(p,view)=>p.locator('.mobile-nav [data-view="'+view+'"]').click();
  const sync=async p=>{
   const prior=(await read(p)).cloud.confirmedAt;
   await p.locator('[data-action="cloud-sync"]').click();
@@ -80,9 +114,9 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
   await p.locator('#payment-form button[type="submit"]').click();
   await p.waitForFunction(()=>!document.querySelector('#dialog').open);
  };
- const a=await context(LEDGER_UID,true),b=await context(LEDGER_AUTH_UIDS.find(uid=>uid!==LEDGER_UID),false);
+ const a=await context(OWNER,true,initialA),b=await context(FATHER,false,initialB);
  assert.equal(signins,1);
- assert.equal(await b.p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.firebase.session.v1')).owner),LEDGER_UID);
+ assert.equal((await b.p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.supabase.session.v1')).userId)),FATHER);
  await nav(a.p,'backup');await nav(b.p,'backup');
  assert.equal(await a.p.locator('.cloud-status').count(),1);
  assert.equal(await a.p.locator('[data-action="cloud-settings"]').count(),0);
@@ -98,7 +132,7 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
  await sync(b.p);assert.equal(core.policySummary((await read(b.p)).customers[0].policies[0]).paid,100000);
  await a.p.reload();await a.p.waitForFunction(()=>document.querySelector('#app').textContent.includes('دفتر'));
  assert.equal(await a.p.locator('#cloud-login-form').count(),0);
- assert.equal(await a.p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.firebase.session.v1')).idToken),'mock-refreshed-'+LEDGER_UID);
+ assert.equal((await a.p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.supabase.session.v1')).accessToken)),'mock-refreshed-'+OWNER);
  await b.p.waitForFunction(()=>document.querySelector('#connection').textContent.includes('آماده استفاده آفلاین'));
  await b.c.setOffline(true);await pay(b.p,'200000');
  assert.ok(Object.keys((await read(b.p)).cloud.pending).length>0);
@@ -110,7 +144,7 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
  assert.deepEqual(finalA.customers,finalB.customers);
  assert.equal(core.policySummary(finalA.customers[0].policies[0]).paid,300000);
  assert.equal(finalA.customers[0].policies[0].payments.length,2);
- assert.notEqual(finalA.revision,backed);assert.equal(puts,2);
+ assert.notEqual(finalA.revision,backed);assert.equal(puts,3);
  const layouts=[];
  for(const size of [{width:360,height:660},{width:360,height:480},{width:1280,height:900}]){
   await a.p.setViewportSize(size);const metric=await a.p.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth}));
@@ -118,7 +152,6 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
  }
  await a.p.screenshot({path:out+'/backup-desktop.png',fullPage:true});
  assert.deepEqual(errors,[]);
- const result={result:'PASS',transport:'intercepted Firebase REST; no production login or writes',contexts:2,signins,puts,refreshes,paid:300000,receipts:2,layouts,checks:['two distinct authorized accounts share the original ledger','dad sign-in through the actual form','legacy owner session retained','backup freshness after no-change sync','online payment exchange','expired-token renewal','access retained after reload','offline payment survives offline reload','reconnect convergence with stable receipts','single sync message on backup screen','no horizontal overflow'],limits:['physical Safari/Galaxy A20 and real-account two-device production acceptance NOT CHECKED']};
+ const result={result:'PASS',transport:'intercepted Supabase Auth/PostgREST; no production login or writes',contexts:2,signins,puts,refreshes,paid:300000,receipts:2,layouts,checks:['two distinct authorized accounts share the same ledger','father sign-in through the actual form','membership gate checked before session persistence','owner token refresh and persistent access after reload','backup-first first-device upload','second-device join downloads existing ledger','backup freshness after no-change sync','online payment exchange','offline payment survives offline reload','reconnect convergence with stable receipts','single sync message on backup screen','no horizontal overflow'],limits:['live Supabase RLS and physical devices are not exercised by intercepted browser tests','Iran network reachability and production two-device acceptance remain NOT CHECKED']};
  await fs.writeFile(out+'/browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));await browser.close();await new Promise(resolve=>server.close(resolve));
 })().catch(e=>{console.error(e);process.exit(1)});
-

@@ -1,4 +1,4 @@
-export const OFFLINE_CACHE='daftar-shell-v21';
+export const OFFLINE_CACHE='daftar-shell-v22';
 
 function bounded(promise,ms,message){
   let timer;

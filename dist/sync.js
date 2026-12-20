@@ -1,7 +1,8 @@
 import {uid,validateLedger} from './core.js';
 import {equal,canonical,initializeCloud,queueChanges,reconcile,resolveConflict,backupLedger,stampBusinessRevision} from './sync-model.js';
-import {FirebaseRest} from './firebase-rest.js';
-import {LEDGER_UID} from './firebase-config.js';
+import {SupabaseRest} from './supabase-rest.js';
+import {SUPABASE} from './supabase-config.js';
+const LEDGER_ID=SUPABASE.ledgerId;
 export {queueChanges,backupLedger,stampBusinessRevision};
 export const LEDGER_LOCK='daftar-personal-ledger-v1';
 export async function withLedgerLock(task) {
@@ -9,7 +10,7 @@ export async function withLedgerLock(task) {
   return navigator.locks.request(LEDGER_LOCK,task);
 }
 export class LedgerSync {
-  constructor({read,write,lock=withLedgerLock,remote=new FirebaseRest(),changed=()=>{},online=()=>globalThis.navigator?.onLine!==false}={}) {
+  constructor({read,write,lock=withLedgerLock,remote=new SupabaseRest(),changed=()=>{},online=()=>globalThis.navigator?.onLine!==false}={}) {
     Object.assign(this,{read,write,lock,remote,changed,online});this.busy=null;this.message='';this.status='local';
   }
   state(status,message='') {this.status=status;this.message=message;this.changed();}
@@ -21,22 +22,26 @@ export class LedgerSync {
     return {meta,documents};
   }
   async preview() {
-    const snapshot=await this.snapshot(), local=this.read();
-    return {...snapshot,local:backupLedger(local),fingerprint:canonical({local,snapshot})};
+    const snapshot=await this.snapshot(), current=this.read();
+    // A legacy Firebase sync envelope is transport metadata, not business data.
+    // Rebase only after the user sees the preview and explicitly confirms it.
+    const local=current.cloud && current.cloud.owner!==LEDGER_ID ? backupLedger(current) : current;
+    return {...snapshot,local:backupLedger(local),legacyBackend:!!current.cloud && current.cloud.owner!==LEDGER_ID,fingerprint:canonical({local,snapshot})};
   }
   async connect(preview) {
     if(this.busy)throw Error('کمی صبر کنید تا بررسی فعلی تمام شود.');
     this.busy=(async()=>{
       const snapshot=await this.snapshot();
       await this.lock(async()=>{
-        const local=this.read();
+        const current=this.read();
+        const local=current.cloud && current.cloud.owner!==LEDGER_ID ? backupLedger(current) : current;
         if(canonical({local,snapshot})!==preview.fingerprint)throw Error('یکی از نسخه‌ها تغییر کرده است؛ پیش‌نمایش را دوباره بررسی کنید.');
-        if(local.cloud)throw Error('این دستگاه قبلاً متصل شده است.');
+        if(local.cloud)throw Error('این دستگاه قبلاً به همین دفتر Supabase متصل شده است.');
         if(snapshot.meta && snapshot.meta.currency!==local.currency && local.customers.length)throw Error('واحد پول دو دفتر متفاوت است؛ اتصال انجام نشد.');
         // Metadata never changes currency after creation. A competing creator
         // causes a precondition failure before any customer is uploaded.
         if(!snapshot.meta)await this.remote.createMeta(local.currency);
-        const next=initializeCloud({...local,currency:snapshot.meta?.currency||local.currency},LEDGER_UID);
+        const next=initializeCloud({...local,currency:snapshot.meta?.currency||local.currency},LEDGER_ID);
         for(const c of local.customers)next.cloud.pending[c.id]=uid();
         this.write(reconcile(next,snapshot.documents));this.changed();
       });
@@ -45,7 +50,9 @@ export class LedgerSync {
   }
   run({full=true}={}) {
     if(this.busy){this.rerun=true;this.rerunFull ||= full;return this.busy;}
-    if(!this.read()?.cloud)return Promise.resolve();
+    const existing=this.read()?.cloud;
+    if(!existing)return Promise.resolve();
+    if(existing.owner!==LEDGER_ID){this.state('error','این دستگاه هنوز به اتصال قدیمی Firebase اشاره می‌کند؛ پس از ورود Supabase، پیش‌نمایش انتقال را باز کنید.');return Promise.resolve();}
     if(!this.online()){this.state('offline');return Promise.resolve();}
     this.busy=this.perform(full).catch(e=>{
       const message=e.status===401?'ورود این دستگاه نیاز به تمدید دارد.':e.status===403?'دسترسی آنلاین رد شد؛ تنظیمات حساب یا قوانین باید بررسی شود.':e.code==='SESSION_LIMIT'?'حد بررسی این نوبت رسید؛ بعداً دوباره تلاش کنید.':'اتصال آنلاین کامل نشد. حساب‌ها و تغییرات در صف روی این دستگاه باقی مانده‌اند.';
@@ -97,7 +104,7 @@ export class LedgerSync {
             return reconcile(old,[...all,acknowledged]);
           });
         } catch(e) {
-          if([409,412].includes(e.status)||e.code==='FAILED_PRECONDITION'||e.code==='ABORTED'){retry=true;break;}
+          if([409,412].includes(e.status)||['FAILED_PRECONDITION','ABORTED','DAFTAR_STALE_VERSION'].includes(e.code)){retry=true;break;}
           throw e;
         }
       }

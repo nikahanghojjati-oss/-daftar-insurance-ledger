@@ -23,6 +23,9 @@ jobs:
           node --check dist/clock.js
           node --check dist/offline.js
           node --check dist/sw.js
+          node --check dist/supabase-config.js
+          node --check dist/supabase-rest.js
+          node --check dist/sync.js
       - name: Test bookkeeping and offline behavior
         run: npm test
   deploy:
