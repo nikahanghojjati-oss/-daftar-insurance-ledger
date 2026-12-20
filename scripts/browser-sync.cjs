@@ -41,34 +41,37 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
   const c=await browser.newContext({viewport:{width:360,height:660},acceptDownloads:true});
   await c.route(SUPABASE.url+'/**',async route=>{
    const req=route.request(),url=new URL(req.url()),path=url.pathname;
+   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,authorization,content-type,range,prefer','access-control-allow-methods':'GET,POST,OPTIONS'};
+   const reply=(status,json)=>route.fulfill({status,json,headers:cors});
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
    if(path==='/auth/v1/token'){
     const grant=url.searchParams.get('grant_type');
     if(grant==='password'){
      signins++;
-     return route.fulfill({status:200,json:{access_token:'mock-initial-'+authUid,refresh_token:'mock-refresh-'+authUid,expires_in:0,user:{id:authUid}}});
+     return reply(200,{access_token:'mock-initial-'+authUid,refresh_token:'mock-refresh-'+authUid,expires_in:0,user:{id:authUid}});
     }
     refreshes++;
-    return route.fulfill({status:200,json:{access_token:'mock-refreshed-'+authUid,refresh_token:'mock-refresh-'+authUid,expires_in:3600,user:{id:authUid}}});
+    return reply(200,{access_token:'mock-refreshed-'+authUid,refresh_token:'mock-refresh-'+authUid,expires_in:3600,user:{id:authUid}});
    }
    const token=bearer(req),tokenUser=userFromToken(token);
-   assert.equal(tokenUser,authUid,'request must use this browser account token');
-   if(path==='/rest/v1/ledger_members')return route.fulfill({status:200,json:[{user_id:authUid}]});
-   if(path==='/rest/v1/ledger_meta')return route.fulfill({status:200,json:[{ledger_id:LEDGER_ID,schema_version:2,currency:'toman',created_at:'2026-11-07T10:00:00Z'}]});
+   assert.equal(tokenUser,authUid,'request must use this browser account token: '+req.method()+' '+url.pathname+' '+token);
+   if(path==='/rest/v1/ledger_members')return reply(200,[{user_id:authUid}]);
+   if(path==='/rest/v1/ledger_meta')return reply(200,[{ledger_id:LEDGER_ID,schema_version:2,currency:'toman',created_at:'2026-11-07T10:00:00Z'}]);
    if(path==='/rest/v1/ledger_customers'){
     const id=url.searchParams.get('customer_id')?.replace(/^eq\./,'');
     const result=id?(rowFor(id)?[rowFor(id)]:[]):[...rows.keys()].sort().map(rowFor);
-    return route.fulfill({status:200,json:result});
+    return reply(200,result);
    }
    if(path==='/rest/v1/rpc/daftar_save_customer'&&req.method()==='POST'){
     const body=req.postDataJSON(),current=rows.get(body.p_customer_id);
     if(body.p_expected_updated_at===null){
-     if(current)return route.fulfill({status:400,json:{code:'23505',message:'duplicate key'}});
+     if(current)return reply(400,{code:'23505',message:'duplicate key'});
     }else if(!current||current.updated_at!==body.p_expected_updated_at){
-     return route.fulfill({status:400,json:{code:'40001',message:'DAFTAR_STALE_VERSION'}});
+     return reply(400,{code:'40001',message:'DAFTAR_STALE_VERSION'});
     }
     const saved={payload:body.p_payload,operation:body.p_operation,updated_at:versionTime()};
     rows.set(body.p_customer_id,saved);puts++;
-    return route.fulfill({status:200,json:[rowFor(body.p_customer_id)]});
+    return reply(200,[rowFor(body.p_customer_id)]);
    }
    throw new Error('Unexpected Supabase request: '+req.method()+' '+url.href);
   });
