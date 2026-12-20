@@ -22,12 +22,12 @@ test('Supabase refuses a valid Auth user who is not a member and does not persis
 });
 test('Supabase reads schema metadata and validates customer envelopes',async()=>{
  const client=new SupabaseRest({config,storage:{getItem:()=>JSON.stringify({userId:USER,accessToken:'access',refreshToken:'refresh',expiresAt:Date.now()+60000})},fetcher:async url=>{
-  if(url.includes('ledger_meta'))return json([{ledger_id:config.ledgerId,schema_version:2,currency:'toman',created_at:'2026-12-20T00:00:00Z'}]);
+  if(url.includes('ledger_meta'))return json([{ledger_id:config.ledgerId,schema_version:2,currency:'rial',created_at:'2026-12-20T00:00:00Z'}]);
   if(url.includes('ledger_customers'))return json([{customer_id:customer.id,payload:customer,operation:'op-1',updated_at:'2026-12-20T00:00:01Z'}]);
   throw Error('unexpected request');
  }});
- assert.equal((await client.meta()).currency,'toman');
- const rows=await client.list('toman');assert.equal(rows.length,1);assert.deepEqual(rows[0].value,customer);assert.equal(rows[0].updateTime,'2026-12-20T00:00:01Z');
+ assert.equal((await client.meta()).currency,'rial');
+ const rows=await client.list('rial');assert.equal(rows.length,1);assert.deepEqual(rows[0].value,customer);assert.equal(rows[0].updateTime,'2026-12-20T00:00:01Z');
 });
 test('Supabase customer writes use the transactional compare-and-set RPC',async()=>{
  let call;
