@@ -121,7 +121,7 @@ begin
   end if;
 
   update public.ledger_customers as c
-     set payload = p_payload, operation = p_operation, updated_at = clock_timestamp()
+     set payload = p_payload, operation = p_operation, updated_at = greatest(clock_timestamp(), c.updated_at + interval '1 microsecond')
    where c.ledger_id = p_ledger_id
      and c.customer_id = p_customer_id
      and c.updated_at = p_expected_updated_at
