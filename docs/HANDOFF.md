@@ -1,10 +1,17 @@
-# Supabase migration candidate — December 20, 2026
+# Supabase production release — December 20, 2026
 
-The migration candidate is open in PR [#22](https://github.com/nikahanghojjati-oss/-daftar-insurance-ledger/pull/22), branch `supabase-migration-prep`, current candidate head `ac9c8c615fd3bc2d42dccfed656b40cb5ab82de2`. It adds a Supabase Auth/PostgREST adapter, a schema/RLS migration, setup guide and adapter tests. The existing Firebase modules remain in the repository as rollback/reference; the feature branch app imports Supabase. Main and the public Pages deployment have not been changed.
+The owner explicitly authorized switching the original GitHub Pages site to Supabase. PR [#22](https://github.com/nikahanghojjati-oss/-daftar-insurance-ledger/pull/22) is the reviewed production candidate, branch `supabase-migration-prep`, head `a3c4f05db4773e2cbddc25e3f3f64b9a8fb65cad` at the time of validation. The branch preserves the static HTML/CSS/JS app, Persian RTL interface, local-first/offline behavior, and the existing Pages URL. Firebase modules remain in source as rollback/reference; the application cloud adapter is Supabase.
 
-Important acceptance boundary: the SQL has NOT yet been applied to the live Supabase project, the two Auth users and membership UUIDs have NOT been created, and no live Supabase login/read/write has been exercised. The SQL bootstrap requires the owner to select the real ledger currency and insert the two actual Auth UUIDs. Never guess these. No customer records have been sent to Supabase. Iran reachability and physical-device behavior remain NOT CHECKED. Do not merge or publish until the PR CI is green, SQL is applied, Auth/RLS smoke checks pass, and the owner authorizes the production switch. Keep independent JSON backups.
+Live project `csrgqwiwzprhkknehtvm` is ACTIVE_HEALTHY in `us-east-1`. The three ledger tables have RLS enabled. The ledger `daftar-main-ledger` has schema version 2 and currency `rial`. The two owner-supplied Auth UUIDs have been verified in `auth.users` and added to `ledger_members`. Live counts at release preparation: one ledger metadata row, two members, zero customer records. No customer data was migrated or inserted.
 
-Setup instructions: [SUPABASE_SETUP.fa.md](SUPABASE_SETUP.fa.md). Migration SQL: `supabase/migrations/202612200001_daftar_backend.sql`.
+Security verification: direct INSERT/UPDATE privileges on `ledger_customers` are false for both anon and authenticated; anon cannot call the save RPC or the platform RLS event-trigger function; authenticated can call the member-checked compare-and-set `daftar_save_customer` RPC. A synthetic authorized-member write succeeded inside a transaction and was rolled back; a synthetic non-member write was denied with `DAFTAR_NOT_A_MEMBER`. CI on the candidate head passed all three workflows: Pages/source tests, Chromium browser sync/backup acceptance, and Firebase regression. CI browser transport is synthetic; it does not prove a real login on the owner's devices.
+
+Outstanding acceptance: real email/password sign-in through the deployed app on both devices, local backup and merge review on each device, actual two-device synchronization/offline-payment/conflict/recovery checks, and reachability from Iran. The user must perform those physical-device checks; do not claim they have passed. A Supabase Auth advisory reports leaked-password protection disabled; enable it in Auth password security settings when available. The SECURITY DEFINER warning for `daftar_save_customer` is expected for the member-checked RPC: execution is revoked from PUBLIC and anon, and granted only to authenticated users. Keep independent JSON backups. No zero-data-loss guarantee.
+
+Owner instructions: open the existing Pages URL, use the dedicated Supabase account on each device, select **ریال** only for a new/empty local ledger, download a JSON backup first, inspect the merge preview, and explicitly confirm the connection. If the local ledger is already in تومان or the preview shows a currency mismatch, stop and do not convert or overwrite. The app must never upload the demo ledger.
+
+Setup guide: [SUPABASE_SETUP.fa.md](SUPABASE_SETUP.fa.md). Live SQL migration history is already applied; do not re-run bootstrap statements. PR remains open until the release/deployment workflow and live URL are verified.
+
 
 ---
 
