@@ -14,10 +14,10 @@ Read README.md, docs/HANDOFF.md and VALIDATION.md before editing.
 - A beginner-friendly insurance customer ledger: search, profiles, policies, weekly/monthly installments, actual payments, paid/owed totals and remaining dates.
 - Keep the fictional demo ledger separate from the personal ledger.
 - Preserve payment IDs, cancellation audit history, schema-1 imports, schema-2 backups and unfinished-form recovery.
-- The current implementation is local-first with optional Firebase REST sync and owner-approved UID-scoped production rules. A phone screenshot records one successful online check; retained access and two-physical-device production acceptance remain unverified. Read docs/FIREBASE_SYNC_PLAN.md before touching Firebase.
+- Main still contains the historical local-first Firebase REST implementation. The migration candidate in PR #22 switches the feature branch to Supabase Auth/PostgREST with explicit two-user RLS membership. The Supabase SQL has not yet been applied to the live project; live auth/RLS and two-device acceptance remain unverified. Read docs/SUPABASE_SETUP.fa.md and docs/HANDOFF.md before continuing the migration.
 - Owner wants a dedicated GitHub repository and GitHub Pages, publicly accessible without ChatGPT sign-in.
-- Firebase project `daftar-insurance-ledger` is separate from the football project. Source configuration and historical activation are documented; do not infer current device acceptance from them.
-- Keep Firebase Spark-only, with billing unlinked. Do not upgrade or add chargeable services.
+- The historical Firebase project is separate from the football project and remains a rollback/reference until Supabase production acceptance is complete. Do not infer device acceptance from historical Firebase evidence.
+- Do not enable billing or add chargeable services for this project. Keep the Supabase setup within the free tier unless the owner explicitly approves otherwise. Never commit service-role keys or other secrets.
 - No recurring Google/ChatGPT login for the father. Agree on a simple persistent device-access or private-link design before adding cloud access.
 - Never publish real customer records, exported ledgers, passwords or service-account keys to GitHub.
 
