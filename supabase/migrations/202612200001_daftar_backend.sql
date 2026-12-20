@@ -24,6 +24,8 @@ create table if not exists public.ledger_customers (
   updated_at timestamptz not null default now(),
   primary key (ledger_id, customer_id),
   check (length(customer_id) between 1 and 160),
+  check (length(operation) between 1 and 160),
+  check (jsonb_typeof(payload) = 'object' and coalesce(payload->>'id','') = customer_id),
   check (octet_length(payload::text) <= 700000)
 );
 
@@ -102,7 +104,9 @@ begin
     raise insufficient_privilege using message = 'DAFTAR_NOT_A_MEMBER';
   end if;
   if p_customer_id is null or length(p_customer_id) not between 1 and 160
-     or p_operation is null or length(p_operation) > 160
+     or p_operation is null or length(p_operation) not between 1 and 160
+     or p_payload is null or jsonb_typeof(p_payload) <> 'object'
+     or coalesce(p_payload->>'id','') <> p_customer_id
      or octet_length(p_payload::text) > 700000 then
     raise check_violation using message = 'DAFTAR_INVALID_CUSTOMER';
   end if;
