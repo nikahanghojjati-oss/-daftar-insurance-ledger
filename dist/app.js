@@ -315,7 +315,7 @@ function cloudLogin(){openDialog(`${modalTitle('ورود اولیه دستگاه
 async function cloudPreview(){
   if(!sync.remote.session()){cloudLogin();return;}
   const preview=await sync.preview();
-  openDialog(`${modalTitle('پیش از اتصال دفتر','دو نسخه بررسی و ترکیب می‌شوند؛ نسخه آنلاین روی دفتر غیرخالی نوشته نمی‌شود.')}<p>این دستگاه: ${money(preview.local.customers.length)} مشتری · ${CURRENCIES[preview.local.currency]}</p><p>آنلاین: ${money(preview.documents.length)} مشتری · ${preview.meta?CURRENCIES[preview.meta.currency]:'دفتر هنوز ایجاد نشده'}</p><p>ابتدا پشتیبان این دستگاه را دریافت کنید. مشتریان با شناسه متفاوت هر دو نگه داشته می‌شوند؛ نام یکسان با شناسه متفاوت ممکن است دو پرونده جدا باشد. اختلاف در یک پرونده نیاز به بررسی شما دارد.</p>${button('دریافت پشتیبان پیش از اتصال','cloud-backup','secondary','backup')}<label class="confirm-check"><input type="checkbox" id="cloud-join-confirm">پشتیبان را نگه داشتم؛ اتصال و ارسال این دفتر به پروژه Firebase خودم را تأیید می‌کنم.</label><div class="form-error" id="form-error" role="alert"></div><div class="form-actions">${button('اتصال و همگام‌سازی','cloud-join','primary','check')}</div>`);
+  openDialog(`${modalTitle('پیش از اتصال دفتر','دو نسخه بررسی و ترکیب می‌شوند؛ نسخه آنلاین روی دفتر غیرخالی نوشته نمی‌شود.')}<p>این دستگاه: ${money(preview.local.customers.length)} مشتری · ${CURRENCIES[preview.local.currency]}</p><p>آنلاین: ${money(preview.documents.length)} مشتری · ${preview.meta?CURRENCIES[preview.meta.currency]:'دفتر هنوز ایجاد نشده'}</p><p>ابتدا پشتیبان این دستگاه را دریافت کنید. مشتریان با شناسه متفاوت هر دو نگه داشته می‌شوند؛ نام یکسان با شناسه متفاوت ممکن است دو پرونده جدا باشد. اختلاف در یک پرونده نیاز به بررسی شما دارد.</p>${button('دریافت پشتیبان پیش از اتصال','cloud-backup','secondary','backup')}<label class="confirm-check"><input type="checkbox" id="cloud-join-confirm">پشتیبان را نگه داشتم؛ اتصال و ارسال این دفتر به پایگاه داده امن Supabase را تأیید می‌کنم.</label><div class="form-error" id="form-error" role="alert"></div><div class="form-actions">${button('اتصال و همگام‌سازی','cloud-join','primary','check')}</div>`);
   cloudJoinPreview=preview;
 }
 let cloudJoinPreview=null;
@@ -361,11 +361,11 @@ document.addEventListener('submit',async event=>{
     return;
   }
   finally {form.elements.password.value='';submitButton.disabled=false;}
-  // A successful sign-in is not a failed password when a subsequent Firestore
+  // A successful sign-in is not a failed password when a subsequent Supabase
   // read or first-device join has a separate problem.
   closeDialog();
   try {if(readOwn()?.cloud)await sync.run();else await cloudPreview();}
-  catch(error){toast('ورود با موفقیت انجام شد، ولی دریافت دفتر آنلاین کامل نشد. اینترنت و تنظیمات Firebase را بررسی کنید؛ اطلاعات محلی تغییر نکرده است.',true);}
+  catch(error){toast('ورود با موفقیت انجام شد، ولی دریافت دفتر آنلاین کامل نشد. اینترنت و تنظیمات Supabase را بررسی کنید؛ اطلاعات محلی تغییر نکرده است.',true);}
 });
 
 function saveStrip(){
