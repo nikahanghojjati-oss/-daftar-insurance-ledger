@@ -4,7 +4,7 @@ export const APPEARANCES=[
  {id:'daybook',number:'۱',name:'دفتر روز',description:'کارت برجسته امروز، فردای روشن و فهرست جمع‌وجور مشتریان',color:'#163f52'},
  {id:'agenda',number:'۲',name:'روزنگار',description:'تاریخ بزرگ، ردیف‌های سررسید و خلاصه حساب کنار هم',color:'#405f78'},
  {id:'desk',number:'۳',name:'پیشخوان کار',description:'خلاصه امروز و فردا، همراه پرونده‌های سررسید امروز',color:'#263744'},
- {id:'papyrus',number:'۴',name:'دفتر پاپیروس',description:'صفحه‌های کاغذیِ گرم، حاشیه‌های کتابی و نوشته‌های خوانا',color:'#f1e3c2'}
+ {id:'papyrus',number:'۴',name:'دفتر کهن',description:'صفحه‌های کاغذیِ گرم، حاشیه‌های کتابی و نوشته‌های خوانا',color:'#f1e3c2'}
 ];
 export const appearanceId=value=>APPEARANCES.some(item=>item.id===value)?value:'daybook';
 export function readAppearance(storage){try{return appearanceId(storage.getItem(APPEARANCE_KEY));}catch{return 'daybook';}}
