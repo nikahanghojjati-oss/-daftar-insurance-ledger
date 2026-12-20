@@ -25,8 +25,8 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
  const OWNER='11111111-1111-4111-8111-111111111111';
  const FATHER='22222222-2222-4222-8222-222222222222';
  const customer={id:'browser-customer',name:'مشتری آزمایشی',phone:'',notes:'',policies:[core.makePolicy({title:'بیمه آزمایشی',number:'TEST',total:'1000000',down:'0',paymentDate:'1405/01/01',firstDate:'1405/02/15',count:'3',frequency:'monthly'})]};
- const initialA={...core.emptyLedger('toman'),customers:[customer],revision:'initial-business',updatedAt:'2026-11-07T10:00:00Z'};
- const initialB=core.emptyLedger('toman');
+ const initialA={...core.emptyLedger('rial'),customers:[customer],revision:'initial-business',updatedAt:'2026-11-07T10:00:00Z'};
+ const initialB=core.emptyLedger('rial');
  const rows=new Map();let version=0,puts=0,refreshes=0,signins=0;
  const versionTime=()=>new Date(Date.UTC(2026,10,7,12,0,version++)).toISOString();
  const rowFor=(id)=>{const r=rows.get(id);return r?{customer_id:id,payload:r.payload,operation:r.operation,updated_at:r.updated_at}:null;};
@@ -56,7 +56,7 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
    const token=bearer(req),tokenUser=userFromToken(token);
    assert.equal(tokenUser,authUid,'request must use this browser account token: '+req.method()+' '+url.pathname+' '+token);
    if(path==='/rest/v1/ledger_members')return reply(200,[{user_id:authUid}]);
-   if(path==='/rest/v1/ledger_meta')return reply(200,[{ledger_id:LEDGER_ID,schema_version:2,currency:'toman',created_at:'2026-11-07T10:00:00Z'}]);
+   if(path==='/rest/v1/ledger_meta')return reply(200,[{ledger_id:LEDGER_ID,schema_version:2,currency:'rial',created_at:'2026-11-07T10:00:00Z'}]);
    if(path==='/rest/v1/ledger_customers'){
     const id=url.searchParams.get('customer_id')?.replace(/^eq\./,'');
     const result=id?(rowFor(id)?[rowFor(id)]:[]):[...rows.keys()].sort().map(rowFor);
