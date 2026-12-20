@@ -29,8 +29,6 @@ create table if not exists public.ledger_customers (
   check (octet_length(payload::text) <= 700000)
 );
 
-create index if not exists ledger_customers_ledger_idx
-  on public.ledger_customers (ledger_id, customer_id);
 create index if not exists ledger_members_user_id_idx
   on public.ledger_members (user_id);
 
