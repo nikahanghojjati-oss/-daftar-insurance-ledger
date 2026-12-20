@@ -190,3 +190,12 @@ A local CPU comparison of portable business content with ten fictional receipts 
 
 Still NOT CHECKED: real-account login/persistence and expired-token renewal on the actual Safari/Android devices; production A-to-B and B-to-A payment exchange; physical-device offline recovery. The owner's screenshot establishes one displayed successful online check only. Cloud UI timestamps remain historical checks, not a claim that every device is current.
 
+
+
+## Fourth selectable appearance — Papyrus ledger — December 20, 2026
+
+Added a fourth device-local option, **دفتر پاپیروس**, without replacing or renaming the existing Daybook, Agenda or Desk appearances. It uses a restrained parchment-paper surface, a subtle double-page frame and book-spine accent, warm ink/olive/gold contrast, and paper-toned panels and controls. The Home due list stays single-column so amounts and labels remain easy to read on narrow phones. No images, external fonts, remote assets, or runtime dependencies were added; the existing bundled Vazirmatn font remains in use.
+
+The new appearance is presentation-only and stored under the existing `daftar.appearance.v1` preference. It does not alter customer data, ledger currency, Auth, Supabase, sync queues, backups, calculations, or navigation. Existing three appearance IDs and the default Daybook fallback remain unchanged. The service-worker shell protocol advances to v24 for safe offline delivery.
+
+Validation is pending final CI on this candidate. Browser acceptance is extended to all four choices and checks persistence, unchanged ledger bytes, draft recovery, a synthetic receipt, mobile/tablet/desktop widths and cached offline reopen. Physical phone visual review and the father's separate-device/network test remain owner acceptance items.
