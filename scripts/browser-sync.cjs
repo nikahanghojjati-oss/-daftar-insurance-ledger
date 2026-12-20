@@ -30,7 +30,7 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
  const rows=new Map();let version=0,puts=0,refreshes=0,signins=0;
  const versionTime=()=>new Date(Date.UTC(2026,10,7,12,0,version++)).toISOString();
  const rowFor=(id)=>{const r=rows.get(id);return r?{customer_id:id,payload:r.payload,operation:r.operation,updated_at:r.updated_at}:null;};
- const bearer=req=>(req.headers().authorization||'').replace(/^Bearer\\s+/i,'');
+ const bearer=req=>(req.headers().authorization||'').replace(/^Bearer\s+/i,'');
  const userFromToken=token=>{
   for(const id of [OWNER,FATHER])if(token==='mock-initial-'+id||token==='mock-refreshed-'+id||token==='mock-expired-'+id)return id;
   return null;
