@@ -58,29 +58,13 @@ create policy ledger_customers_member_read on public.ledger_customers
   ));
 
 drop policy if exists ledger_customers_member_insert on public.ledger_customers;
-create policy ledger_customers_member_insert on public.ledger_customers
-  for insert to authenticated
-  with check (exists (
-    select 1 from public.ledger_members m
-    where m.ledger_id = ledger_customers.ledger_id and m.user_id = auth.uid()
-  ));
-
+drop policy if exists ledger_customers_member_insert on public.ledger_customers;
 drop policy if exists ledger_customers_member_update on public.ledger_customers;
-create policy ledger_customers_member_update on public.ledger_customers
-  for update to authenticated
-  using (exists (
-    select 1 from public.ledger_members m
-    where m.ledger_id = ledger_customers.ledger_id and m.user_id = auth.uid()
-  ))
-  with check (exists (
-    select 1 from public.ledger_members m
-    where m.ledger_id = ledger_customers.ledger_id and m.user_id = auth.uid()
-  ));
 
--- No DELETE policy: customer records are never hard-deleted by the client.
-revoke all on public.ledger_meta, public.ledger_members, public.ledger_customers from anon;
+-- Clients may read through RLS but cannot write table rows directly. All writes
+-- must pass through the transactional compare-and-set RPC below.
+revoke all on public.ledger_meta, public.ledger_members, public.ledger_customers from anon, authenticated;
 grant select on public.ledger_meta, public.ledger_members, public.ledger_customers to authenticated;
-grant insert, update on public.ledger_customers to authenticated;
 
 create or replace function public.daftar_save_customer(
   p_ledger_id text,
@@ -91,8 +75,8 @@ create or replace function public.daftar_save_customer(
 )
 returns table(customer_id text, payload jsonb, operation text, updated_at timestamptz)
 language plpgsql
-security invoker
-set search_path = public
+security definer
+set search_path = pg_catalog, public
 as $$
 declare
   changed_count integer;
@@ -142,7 +126,7 @@ grant execute on function public.daftar_save_customer(text,text,jsonb,text,times
 -- 1) Create the two users with Supabase Auth (email/password).
 -- 2) Create the single metadata row with the selected currency:
 --    insert into public.ledger_meta (ledger_id, schema_version, currency)
---    values ('daftar-main-ledger', 2, 'toman');
+--    values ('daftar-main-ledger', 2, 'rial');
 -- 3) Add ONLY the two intended Auth user UUIDs:
 --    insert into public.ledger_members (ledger_id, user_id)
 --    values ('daftar-main-ledger', '<OWNER_AUTH_USER_UUID>'),
