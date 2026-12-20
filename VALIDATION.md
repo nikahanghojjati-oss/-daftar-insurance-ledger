@@ -1,4 +1,15 @@
-# Validation — 2026-11-01
+# Validation — Supabase production migration, 2026-12-20
+
+## Live backend and release candidate
+
+- Supabase project `csrgqwiwzprhkknehtvm`: `ACTIVE_HEALTHY`, region `us-east-1`, PostgreSQL 17.
+- Applied the schema/RLS migration and hardening migrations. All three ledger tables have RLS enabled.
+- `daftar-main-ledger` metadata: schema version 2, currency `rial`. Two verified Auth users are registered in `ledger_members`. Live customer row count is zero; no real customer data was migrated.
+- Authorization SQL checks: anon and authenticated cannot directly INSERT/UPDATE `ledger_customers`; anon cannot execute the customer-save RPC or `rls_auto_enable()`; authenticated can execute the member-checked compare-and-set save RPC. Synthetic member save succeeded within a transaction and rolled back; synthetic non-member save was rejected. No smoke-test record remains.
+- Candidate PR #22 head `a3c4f05db4773e2cbddc25e3f3f64b9a8fb65cad`: all three CI workflows completed successfully — Pages/source tests, Chromium sync/backup browser acceptance, and Firebase regression. The browser uses intercepted synthetic Auth/PostgREST and fictional fixtures; this is not live physical-device acceptance.
+- Remaining Supabase advisory: leaked-password protection is disabled; enable in Auth password security settings. The authenticated-only SECURITY DEFINER warning on `daftar_save_customer` is intentional and guarded by a membership check; PUBLIC and anon execution are revoked.
+- Physical acceptance still required: real login on both devices, backup/restore, offline payment, conflict/reconnect convergence, and reachability from Iran. Do not claim these have passed until the owner verifies them. Keep independent JSON backups.
+
 
 ## Three selectable appearances — November 7, 2026
 
