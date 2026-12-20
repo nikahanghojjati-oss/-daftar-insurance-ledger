@@ -190,3 +190,12 @@ A local CPU comparison of portable business content with ten fictional receipts 
 
 Still NOT CHECKED: real-account login/persistence and expired-token renewal on the actual Safari/Android devices; production A-to-B and B-to-A payment exchange; physical-device offline recovery. The owner's screenshot establishes one displayed successful online check only. Cloud UI timestamps remain historical checks, not a claim that every device is current.
 
+
+
+## Fourth selectable appearance — Papyrus ledger — December 20, 2026
+
+Added a fourth device-local option, **دفتر پاپیروس**, without replacing or renaming the existing Daybook, Agenda or Desk appearances. It uses a restrained parchment-paper surface, a subtle double-page frame and book-spine accent, warm ink/olive/gold contrast, and paper-toned panels and controls. The Home due list stays single-column so amounts and labels remain easy to read on narrow phones. No images, external fonts, remote assets, or runtime dependencies were added; the existing bundled Vazirmatn font remains in use.
+
+The new appearance is presentation-only and stored under the existing `daftar.appearance.v1` preference. It does not alter customer data, ledger currency, Auth, Supabase, sync queues, backups, calculations, or navigation. Existing three appearance IDs and the default Daybook fallback remain unchanged. The service-worker shell protocol advances to v24 for safe offline delivery.
+
+Validation passed on PR #24 head `2801ba93d0d6cbcac1255d02ec6ce3ce137d2ad5`: Pages/source workflow `50665232022`, Chromium browser workflow `50665232027`, and Firebase regression workflow `50665232024` all succeeded. The browser test exercised all four appearances across 360×780, 360×660, 360×480, 768×900 and 1280×900, verified no horizontal overflow, appearance persistence, unchanged ledger bytes, draft recovery and a fictional receipt. The Papyrus theme passed the same phone-width checks. Five cached offline Home renders under 4× CPU throttling took 127, 122, 118, 122 and 116 ms in CI. This is a Chromium runner measurement, not a physical-phone benchmark. Evidence artifact: `fictional-browser-evidence` (run `50665232027`, retained seven days). Actual phone visual review and father's separate-device/network test remain owner acceptance items.
