@@ -5,6 +5,7 @@ import {initializeCloud,queueChanges,reconcile,mergeCustomer,resolveConflict,bac
 import {LedgerSync} from '../dist/sync.js';
 import {FirebaseRest,CloudError} from '../dist/firebase-rest.js';
 import {LEDGER_UID} from '../dist/firebase-config.js';
+import {SUPABASE} from '../dist/supabase-config.js';
 const cp=structuredClone;
 function customer(id='c1') {return {id,name:'مشتری آزمایشی',phone:'',notes:'',policies:[makePolicy({title:'بیمه',number:'1',total:'1000000',down:'0',paymentDate:'1405/01/01',firstDate:'1405/02/15',count:'3',frequency:'monthly'})]};}
 function ledger(){return {...emptyLedger('toman'),customers:[customer()]};}
@@ -210,4 +211,19 @@ test('default browser fetch keeps Window receiver when signing in (Safari regres
     assert.equal(JSON.parse(invoked[0].options.body).email,'fictional@example.invalid');
     assert.equal(saved.get('daftar.firebase.session.v1').includes('not-a-real-password'),false);
   }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test('legacy Firebase local ledger is explicitly previewed and safely rebased to Supabase without losing receipts',async()=>{
+ const old=initializeCloud(ledger(),LEDGER_UID);
+ old.customers[0]=receipt(old.customers[0],'offline-before-migration');
+ old.cloud.pending.c1='legacy-pending-operation';
+ const remote=new Remote(),local=device(remote,old),preview=await local.engine.preview();
+ assert.equal(preview.legacyBackend,true);
+ assert.equal(preview.local.cloud,undefined);
+ assert.equal(preview.local.customers[0].policies[0].payments[0].id,'offline-before-migration');
+ await local.engine.connect(preview);
+ assert.equal(local.data.cloud.owner,SUPABASE.ledgerId);
+ assert.equal(local.engine.status,'confirmed');
+ assert.equal(remote.docs.get('c1').value.policies[0].payments[0].id,'offline-before-migration');
 });
