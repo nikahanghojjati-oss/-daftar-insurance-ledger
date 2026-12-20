@@ -6,9 +6,9 @@ This is the standalone GitHub Pages source. The application is fully static; `di
 
 GitHub Pages is live: https://nikahanghojjati-oss.github.io/-daftar-insurance-ledger/.
 
-Current data status: local-first ledger with optional private Supabase REST synchronization. Owner-approved UID-scoped rules were published. A phone screenshot shows one recorded successful online check; persistent access and two-physical-device production acceptance remain unverified. See [the current work plan](docs/WORK_PLAN.md) and the latest validation notes.
+Current data status: local-first ledger with optional private Supabase REST synchronization. The migration candidate and owner setup are tracked in [the Supabase setup guide](docs/SUPABASE_SETUP.fa.md). Owner-approved UID-scoped rules were published. A phone screenshot shows one recorded successful online check; persistent access and two-physical-device production acceptance remain unverified. See [the current work plan](docs/WORK_PLAN.md) and the latest validation notes.
 
-Shared-access update: two specifically approved Email/Password accounts can use the original Daftar. Credentials identify the person; they do not create another ledger. Existing sessions and ledger/receipt IDs are retained. Supabase rule publication is a separate manual step; see the latest validation entry for activation status. Keep downloaded backups separately because sync does not provide historical backup recovery.
+Shared-access update: two specifically approved Email/Password accounts can use the original Daftar. Credentials identify the person; they do not create another ledger. Existing sessions and ledger/receipt IDs are retained. Firebase rule publication is a separate manual step; see the latest validation entry for activation status. Keep downloaded backups separately because sync does not provide historical backup recovery.
 
 
 Publicly accessible, buildless application with a device-local ledger and optional private cloud connection. No AI, analytics, CDN, or external font dependencies.
