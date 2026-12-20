@@ -35,7 +35,7 @@ export class SupabaseRest {
       },...(body!==undefined?{body:JSON.stringify(body)}:{})});}
       catch(e){throw new CloudError(0,e?.name==='AbortError'?'REQUEST_TIMEOUT':'NETWORK_UNAVAILABLE');}
       const raw=await response.text();let data=null;try{data=raw?JSON.parse(raw):null;}catch{throw new CloudError(response.status,'BAD_RESPONSE');}
-      if(!response.ok){const msg=String(data?.msg||data?.message||data?.error_description||data?.error||'REQUEST_FAILED');const code=/^[A-Z0-9_]{2,65}$/.test(msg)?msg:(response.status===401?'INVALID_LOGIN_CREDENTIALS':response.status===403?'DAFTAR_NOT_A_MEMBER':response.status===409?'DAFTAR_STALE_VERSION':'REQUEST_FAILED');throw new CloudError(response.status,code);}
+      if(!response.ok){const msg=String(data?.msg||data?.message||data?.error_description||data?.error||'REQUEST_FAILED');const code=msg==='DAFTAR_STALE_VERSION'||data?.code==='40001'||data?.code==='23505'?'FAILED_PRECONDITION':msg==='DAFTAR_NOT_A_MEMBER'||data?.code==='42501'?'DAFTAR_NOT_A_MEMBER':(/^[A-Z0-9_]{2,65}$/.test(msg)?msg:(response.status===401?'INVALID_LOGIN_CREDENTIALS':response.status===403?'DAFTAR_NOT_A_MEMBER':response.status===409?'FAILED_PRECONDITION':'REQUEST_FAILED'));throw new CloudError(response.status,code);}
       return data;
     }finally{clearTimeout(timer);}
   }
