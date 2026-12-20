@@ -2,6 +2,8 @@
 
 ## Live backend and release candidate
 
+- Production release: PR #22 squash-merged as `4f398317f5f312936c2e1c07c724f9bbcf3d542d`. GitHub Pages run #94 (`50663757944`) passed source tests and deployment; the Pages deploy action reported success for the existing URL `https://nikahanghojjati-oss.github.io/-daftar-insurance-ledger/`.
+
 - Supabase project `csrgqwiwzprhkknehtvm`: `ACTIVE_HEALTHY`, region `us-east-1`, PostgreSQL 17.
 - Applied the schema/RLS migration and hardening migrations. All three ledger tables have RLS enabled.
 - `daftar-main-ledger` metadata: schema version 2, currency `rial`. Two verified Auth users are registered in `ledger_members`. Live customer row count is zero; no real customer data was migrated.
