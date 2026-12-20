@@ -15,7 +15,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'browser-evidence');
  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>document.fonts.status==='loaded');
  await p.locator('.appearance-settings').click();await p.locator('input[value="desk"]').check();await p.locator('[data-action="home"]').last().click();
  const before=await p.evaluate(()=>localStorage.getItem('daftar.ledger.v1')),layouts=[];
- for(const [index,id] of ['daybook','agenda','desk'].entries()){
+ for(const [index,id] of ['daybook','agenda','desk','papyrus'].entries()){
   await p.locator('.appearance-settings').click();await p.locator(`input[name="appearance"][value="${id}"]`).check();
   assert.equal(await p.evaluate(()=>localStorage.getItem('daftar.appearance.v1')),id);
   await p.locator('[data-action="home"]').last().click();
@@ -45,6 +45,6 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'browser-evidence');
  for(let n=0;n<5;n++){const start=Date.now();await p.reload({waitUntil:'domcontentloaded'});await p.locator('.home-agenda').waitFor();launches.push(Date.now()-start);assert.match(await p.locator('.daily-due-today').innerText(),/۷۰۰٬۰۰۰/);}
  assert.ok(Math.max(...launches)<2000,'cached offline meaningful render exceeded 2s: '+launches);
  const restored=await p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1')).customers[0].policies[0].payments[0]);assert.deepEqual(restored,receipt);assert.deepEqual(errors,[]);
- await fs.writeFile(out+'/appearances-result.json',JSON.stringify({passed:true,appearances:3,layouts,ledgerUnchangedByAppearance:true,draftRecovered:true,stableReceipt:receipt.id,cpuThrottle:4,cachedOfflineLaunchMs:launches,consoleErrors:errors,limitations:'Chromium approximation only; actual Galaxy A20 and real-account access NOT CHECKED'},null,2));console.log('Three appearances PASS; cached offline launches (4x CPU): '+launches.join(', ')+' ms');
+ await fs.writeFile(out+'/appearances-result.json',JSON.stringify({passed:true,appearances:4,layouts,ledgerUnchangedByAppearance:true,draftRecovered:true,stableReceipt:receipt.id,cpuThrottle:4,cachedOfflineLaunchMs:launches,consoleErrors:errors,limitations:'Chromium approximation only; actual Galaxy A20 and real-account access NOT CHECKED'},null,2));console.log('Four appearances PASS; cached offline launches (4x CPU): '+launches.join(', ')+' ms');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
