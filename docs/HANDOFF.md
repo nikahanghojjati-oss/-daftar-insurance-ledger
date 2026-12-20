@@ -10,7 +10,7 @@ Outstanding acceptance: real email/password sign-in through the deployed app on 
 
 Owner instructions: open the existing Pages URL, use the dedicated Supabase account on each device, select **ریال** only for a new/empty local ledger, download a JSON backup first, inspect the merge preview, and explicitly confirm the connection. If the local ledger is already in تومان or the preview shows a currency mismatch, stop and do not convert or overwrite. The app must never upload the demo ledger.
 
-Setup guide: [SUPABASE_SETUP.fa.md](SUPABASE_SETUP.fa.md). Live SQL migration history is already applied; do not re-run bootstrap statements. PR remains open until the release/deployment workflow and live URL are verified.
+Setup guide: [SUPABASE_SETUP.fa.md](SUPABASE_SETUP.fa.md). Live SQL migration history is already applied; do not re-run bootstrap statements. PR #22 was squash-merged as `4f398317f5f312936c2e1c07c724f9bbcf3d542d`. GitHub Pages deployment run #94 succeeded and reported the existing Pages URL as its environment URL.
 
 
 ---
