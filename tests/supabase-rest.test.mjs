@@ -41,3 +41,17 @@ test('Supabase expired sessions refresh without retaining the password',async()=
  const client=new SupabaseRest({config,storage:store,fetcher:async(url,options)=>{assert.match(url,/grant_type=refresh_token/);assert.equal(JSON.parse(options.body).refresh_token,'refresh');return json({access_token:'new',refresh_token:'rotated',expires_in:3600,user:{id:USER}});}});
  assert.equal(await client.token(),'new');assert.equal(client.session().refreshToken,'rotated');
 });
+
+
+test('Supabase schema locks writes behind the member-checked transactional RPC and seeds rial',async()=>{
+ const fs=await import('node:fs/promises');
+ const sql=await fs.readFile(new URL('../supabase/migrations/202612200001_daftar_backend.sql',import.meta.url),'utf8');
+ assert.match(sql,/security definer/i);
+ assert.match(sql,/set search_path = pg_catalog, public/i);
+ assert.match(sql,/m\.ledger_id = p_ledger_id and m\.user_id = auth\.uid\(\)/);
+ assert.match(sql,/revoke all on public\.ledger_meta, public\.ledger_members, public\.ledger_customers from anon, authenticated/i);
+ assert.match(sql,/grant select on public\.ledger_meta, public\.ledger_members, public\.ledger_customers to authenticated/i);
+ assert.doesNotMatch(sql,/grant insert, update on public\.ledger_customers to authenticated/i);
+ assert.match(sql,/values \('daftar-main-ledger', 2, 'rial'\)/);
+ assert.match(sql,/DAFTAR_STALE_VERSION/);
+});
