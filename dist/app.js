@@ -3,7 +3,7 @@ import {prepareOffline} from './offline.js';
 import {verifyClock} from './clock.js';
 import {LedgerSync,withLedgerLock,queueChanges,backupLedger,stampBusinessRevision} from './sync.js';
 import {explainLoginFailure} from './supabase-rest.js';
-import {inspectSupabaseConnection} from './connectivity.js';
+
 import {CURRENCIES,MONTHS,digits,fa,normalize,money,amount,uid,today,addDays,addMonths,jparts,firstInsuranceDue,dateInput,dateLabel,parseDate,makePolicy,reviseSchedule,recordPayment,similarPayments,voidPayment,restorePayment,policySummary,customerSummary,ledgerSummary,dueItems,validateLedger,emptyLedger,demoLedger} from './core.js';
 
 let appearance='daybook';try{appearance=readAppearance(localStorage);}catch{}applyAppearance(appearance);
