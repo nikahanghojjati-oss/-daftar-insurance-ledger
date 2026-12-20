@@ -31,6 +31,8 @@ create table if not exists public.ledger_customers (
 
 create index if not exists ledger_customers_ledger_idx
   on public.ledger_customers (ledger_id, customer_id);
+create index if not exists ledger_members_user_id_idx
+  on public.ledger_members (user_id);
 
 alter table public.ledger_meta enable row level security;
 alter table public.ledger_members enable row level security;
@@ -41,13 +43,13 @@ create policy ledger_meta_member_read on public.ledger_meta
   for select to authenticated
   using (exists (
     select 1 from public.ledger_members m
-    where m.ledger_id = ledger_meta.ledger_id and m.user_id = auth.uid()
+    where m.ledger_id = ledger_meta.ledger_id and m.user_id = (select auth.uid())
   ));
 
 drop policy if exists ledger_members_self_read on public.ledger_members;
 create policy ledger_members_self_read on public.ledger_members
   for select to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
 drop policy if exists ledger_customers_member_read on public.ledger_customers;
 create policy ledger_customers_member_read on public.ledger_customers
@@ -57,7 +59,6 @@ create policy ledger_customers_member_read on public.ledger_customers
     where m.ledger_id = ledger_customers.ledger_id and m.user_id = auth.uid()
   ));
 
-drop policy if exists ledger_customers_member_insert on public.ledger_customers;
 drop policy if exists ledger_customers_member_insert on public.ledger_customers;
 drop policy if exists ledger_customers_member_update on public.ledger_customers;
 
@@ -132,3 +133,6 @@ grant execute on function public.daftar_save_customer(text,text,jsonb,text,times
 --    values ('daftar-main-ledger', '<OWNER_AUTH_USER_UUID>'),
 --           ('daftar-main-ledger', '<FATHER_AUTH_USER_UUID>');
 -- Never insert email addresses or passwords into this repository.
+
+-- Supabase's auto-RLS event trigger is not part of the client API.
+revoke all on function public.rls_auto_enable() from public, anon, authenticated;
