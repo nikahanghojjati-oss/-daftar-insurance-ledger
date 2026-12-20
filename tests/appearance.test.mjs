@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {readAppearance,saveAppearance,APPEARANCE_KEY} from '../dist/appearance.js';
 test('appearance choice persists independently of ledger, session, queue, drafts and backup revision',()=>{
  const data=new Map([['daftar.ledger.v1','ledger-with-receipt'],['daftar.firebase.session.v1','session'],['daftar.drafts.own','unfinished-form'],['daftar.backup-revision.own','revision']]);const original=new Map(data),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
@@ -10,4 +11,16 @@ test('invalid, missing and inaccessible preferences have a safe default; failed 
  for(const value of [null,'','<script>','dark',JSON.stringify({id:'desk'})])assert.equal(readAppearance({getItem:()=>value}),'daybook');
  assert.equal(readAppearance({getItem:()=>{throw Error('blocked');}}),'daybook');
  assert.throws(()=>saveAppearance('desk',{setItem:()=>{throw Error('full');}}),/full/);
+});
+
+test('all three appearances share a restrained, rounded ledger finish without runtime layout changes',async()=>{
+ const css=await fs.readFile(new URL('../dist/appearances.css',import.meta.url),'utf8');
+ for(const id of ['daybook','agenda','desk']){
+  assert.match(css,new RegExp(':root\\[data-appearance='+id+'\\]'));
+ }
+ assert.match(css,/--ledger-shadow:/);
+ assert.match(css,/\.panel,\.stat,\.backup-card,\.settings-card,\.appearance-panel,dialog,\.appearance-choice/);
+ assert.match(css,/\.home-daybook \.daily-due-today/);
+ assert.match(css,/\.home-agenda \.daily-due-today/);
+ assert.match(css,/\.home-desk \.daily-dues/);
 });
