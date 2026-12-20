@@ -1,3 +1,13 @@
+# Supabase migration candidate — December 20, 2026
+
+A draft migration candidate is open in PR [#22](https://github.com/nikahanghojjati-oss/-daftar-insurance-ledger/pull/22), branch `supabase-migration-prep`, head `a7aacc07f79cf95f8cb464743d6a5596d9fe42d5`. It adds a Supabase Auth/PostgREST adapter, a schema/RLS migration, setup guide and adapter tests. The existing Firebase modules remain in the repository as rollback/reference; the feature branch app imports Supabase. Main and the public Pages deployment have not been changed.
+
+Important acceptance boundary: the SQL has NOT yet been applied to the live Supabase project, the two Auth users and membership UUIDs have NOT been created, and no live Supabase login/read/write has been exercised. The SQL bootstrap requires the owner to select the real ledger currency and insert the two actual Auth UUIDs. Never guess these. No customer records have been sent to Supabase. Iran reachability and physical-device behavior remain NOT CHECKED. Do not merge or publish until the PR CI is green, SQL is applied, Auth/RLS smoke checks pass, and the owner authorizes the production switch. Keep independent JSON backups.
+
+Setup instructions: [SUPABASE_SETUP.fa.md](SUPABASE_SETUP.fa.md). Migration SQL: `supabase/migrations/202612200001_daftar_backend.sql`.
+
+---
+
 # Daftar: handoff for the next GPT
 
 ## Three selectable appearances — November 7, 2026
