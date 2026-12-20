@@ -98,7 +98,7 @@ const out=path.resolve(process.env.BROWSER_EVIDENCE_DIR||path.join(root,'browser
   await (await backup).saveAs(out+'/'+(authUid===OWNER?'owner':'father')+'-before-connect.json');
   await p.locator('#cloud-join-confirm').check();
   await p.locator('[data-action="cloud-join"]').click();
-  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1')).cloud.confirmedAt);
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1'))?.cloud?.confirmedAt);
   return {c,p};
  };
  const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('daftar.ledger.v1')));
